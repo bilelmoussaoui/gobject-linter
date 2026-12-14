@@ -621,3 +621,52 @@ fn test_parse_auto_cleanup_declarations() {
         assert_eq!(ty.1.auto_cleanup, Some(AutoCleanupMacro::Autofree));
     }
 }
+
+#[test]
+fn test_pointer_depth_not_counted_from_initializer() {
+    let project = parse_fixture("pointer_depth_init.c");
+    let fixture_path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/pointer_depth_init.c");
+    let file = project.get_file(&fixture_path).expect("file not parsed");
+
+    let locals = |func_name: &str| -> Vec<(String, gobject_ast::model::TypeInfo)> {
+        let func = file
+            .iter_function_definitions()
+            .find(|f| f.name == func_name)
+            .unwrap_or_else(|| panic!("no function {func_name}"));
+        func.iter_local_declarations()
+            .map(|d| (d.name.to_owned(), d.type_info.clone()))
+            .collect()
+    };
+
+    // A comment inside the initializer used to be scanned for '*' as part of
+    // the init_declarator byte range, making this a pointer_depth-2 type.
+    let commented = locals("init_list_with_comment");
+    for (name, expected_base, expected_depth) in [
+        ("entries", "GOptionEntry", 0),
+        ("entries_ptr", "GOptionEntry", 1),
+    ] {
+        let ty = commented
+            .iter()
+            .find(|(n, _)| n == name)
+            .unwrap_or_else(|| panic!("no declaration {name}"));
+        assert_eq!(ty.1.base_type, expected_base, "{name}");
+        assert_eq!(ty.1.pointer_depth, expected_depth, "{name}");
+    }
+
+    // Stars inside initializer values are not pointer indirections either.
+    let starred = locals("initializer_stars");
+    for (name, expected_base, expected_depth) in [
+        ("star_string", "char", 1),
+        ("split", "char", 2),
+        ("ch", "char", 0),
+        ("e", "GOptionEntry", 0),
+    ] {
+        let ty = starred
+            .iter()
+            .find(|(n, _)| n == name)
+            .unwrap_or_else(|| panic!("no declaration {name}"));
+        assert_eq!(ty.1.base_type, expected_base, "{name}");
+        assert_eq!(ty.1.pointer_depth, expected_depth, "{name}");
+    }
+}

@@ -152,7 +152,18 @@ impl Parser {
             else {
                 continue;
             };
-            let pointer_depth = declarator_text.chars().filter(|&c| c == '*').count();
+            // The byte range of an init_declarator also covers the initializer,
+            // where comment delimiters (/* */) or string/char contents ('*')
+            // would be miscounted as pointer levels; count stars in the
+            // declarator field child instead.
+            let pointer_depth = if declarator.kind() == "init_declarator"
+                && let Some(inner) = declarator.child_by_field_name("declarator")
+                && let Ok(inner_text) = std::str::from_utf8(&source[inner.byte_range()])
+            {
+                inner_text.chars().filter(|&c| c == '*').count()
+            } else {
+                declarator_text.chars().filter(|&c| c == '*').count()
+            };
 
             let array_size = self.extract_array_size(declarator, source);
 
