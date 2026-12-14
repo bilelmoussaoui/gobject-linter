@@ -91,6 +91,28 @@ impl Parser {
             return Vec::new();
         }
 
+        // `g_autofree` and `g_autofd` are lowercase, so the grammar cannot
+        // parse them as macro modifiers: the macro itself lands in
+        // type_parts as a plain type_identifier and the real type ends up
+        // in an ERROR node preceding the declarator
+        // (e.g. `g_autofree char *s`). Feed the ERROR text back into the
+        // type so TypeInfo::new can recover it.
+        if TypeInfo::parse_auto_cleanup(&type_parts.join(" ")).is_some()
+            && let Some(declarator_start) = declarators.first().map(Node::start_byte)
+        {
+            for err in &error_nodes {
+                if err.start_byte() >= declarator_start {
+                    continue;
+                }
+                if let Ok(text) = std::str::from_utf8(&source[err.byte_range()]) {
+                    type_parts.push(text);
+                    if last_type_node.is_none_or(|n| err.end_byte() > n.end_byte()) {
+                        last_type_node = Some(*err);
+                    }
+                }
+            }
+        }
+
         let first_type = match first_type_node {
             Some(n) => n,
             None => return Vec::new(),
@@ -159,6 +181,32 @@ impl Parser {
                     }
                 } else if child.is_named() && Self::is_expression_node(&child) {
                     initializer = self.parse_expression(child, source);
+                }
+            }
+
+            // `g_autofd int fd = -1;` can recover the other way around, with
+            // the type swallowed into the declarator: `int` is parsed as the
+            // variable name and the real name is stuck in an ERROR node
+            // inside the declarator. When the parsed "name" is a basic type
+            // and the only type tokens so far are a cleanup macro, push it
+            // back into the type and take the real name from the ERROR
+            // node.
+            if i == 0
+                && TypeInfo::parse_auto_cleanup(&type_parts.join(" ")).is_some()
+                && let Some(name) = var_name
+                && TypeInfo::new(name, SourceLocation::default())
+                    .as_basic()
+                    .is_some()
+            {
+                let mut err_cursor = declarator.walk();
+                if let Some(err) = declarator
+                    .children(&mut err_cursor)
+                    .find(|c| c.kind() == "ERROR")
+                    && let Some((id, loc)) = self.find_identifier_with_location(err, source)
+                {
+                    type_parts.push(name);
+                    var_name = Some(id);
+                    var_name_location = Some(loc);
                 }
             }
 

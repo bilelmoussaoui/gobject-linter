@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use gobject_ast::{
     Parser,
     model::{
-        Expression, ForInit, Parameter, Project, Statement, TopLevelItem, TypeDefItem,
-        TypedefTarget,
+        AutoCleanupMacro, Expression, ForInit, Parameter, Project, Statement, TopLevelItem,
+        TypeDefItem, TypedefTarget,
     },
 };
 
@@ -548,4 +548,76 @@ fn test_negative_one_expression() {
         assign_stmt.rhs.is_negative_one(),
         "RHS of `fd = -1` should be recognized as negative one"
     );
+}
+
+#[test]
+fn test_parse_auto_cleanup_declarations() {
+    let project = parse_fixture("auto_cleanup.c");
+    let fixture_path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/auto_cleanup.c");
+    let file = project.get_file(&fixture_path).expect("file not parsed");
+
+    let locals = |func_name: &str| -> Vec<(String, gobject_ast::model::TypeInfo)> {
+        let func = file
+            .iter_function_definitions()
+            .find(|f| f.name == func_name)
+            .unwrap_or_else(|| panic!("no function {func_name}"));
+        func.iter_local_declarations()
+            .map(|d| (d.name.to_owned(), d.type_info.clone()))
+            .collect()
+    };
+
+    // `g_autofd int fd = -1;` as the first statement: tree-sitter recovers
+    // with `int` parsed as the variable name and `fd` stuck in an ERROR
+    // node inside the declarator.
+    let first = locals("first_in_function");
+    assert_eq!(first[0].0, "fd");
+    assert_eq!(first[0].1.base_type, "int");
+    assert_eq!(first[0].1.pointer_depth, 0);
+    assert_eq!(first[0].1.auto_cleanup, Some(AutoCleanupMacro::Autofd));
+
+    assert_eq!(first[1].0, "p");
+    assert_eq!(first[1].1.base_type, "gpointer");
+    assert_eq!(first[1].1.auto_cleanup, Some(AutoCleanupMacro::Autofree));
+
+    // `g_autofree char *s`: the type ends up in a declaration-level ERROR
+    // node preceding the declarator.
+    assert_eq!(first[2].0, "s");
+    assert_eq!(first[2].1.base_type, "char");
+    assert_eq!(first[2].1.pointer_depth, 1);
+    assert_eq!(first[2].1.auto_cleanup, Some(AutoCleanupMacro::Autofree));
+
+    let later = locals("later_in_function");
+    for (name, expected_base, expected_depth) in
+        [("name", "gchar", 1), ("argv", "char", 2), ("fd", "int", 0)]
+    {
+        let ty = later
+            .iter()
+            .find(|(n, _)| n == name)
+            .unwrap_or_else(|| panic!("no declaration {name}"));
+        assert_eq!(ty.1.base_type, expected_base, "{name}");
+        assert_eq!(ty.1.pointer_depth, expected_depth, "{name}");
+    }
+
+    // g_autoptr(Type) keeps taking its type from the macro argument.
+    let strv = later
+        .iter()
+        .find(|(n, _)| n == "strv")
+        .expect("no strv declaration");
+    assert_eq!(strv.1.base_type, "GStrv");
+    assert_eq!(
+        strv.1.auto_cleanup,
+        Some(AutoCleanupMacro::Autoptr("GStrv".into()))
+    );
+
+    // Multiple declarators share the recovered type.
+    for name in ["a", "b"] {
+        let ty = later
+            .iter()
+            .find(|(n, _)| n == name)
+            .unwrap_or_else(|| panic!("no declaration {name}"));
+        assert_eq!(ty.1.base_type, "char", "{name}");
+        assert_eq!(ty.1.pointer_depth, 1, "{name}");
+        assert_eq!(ty.1.auto_cleanup, Some(AutoCleanupMacro::Autofree));
+    }
 }
