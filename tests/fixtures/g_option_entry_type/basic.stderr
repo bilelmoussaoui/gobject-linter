@@ -1,0 +1,9 @@
+basic.c:24:42: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'opt_wait' is declared as bool
+basic.c:29:46: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_INT64 must point to gint64, but 'opt_wrong_int64' is declared as int
+basic.c:34:50: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_STRING must point to gchar *, but 'opt_wrong_string' is declared as int
+basic.c:47:46: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'wait' is declared as bool
+basic.c:52:76: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'wait' is declared as bool
+basic.c:65:51: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_INT must point to gint, but 'auto_count' is declared as char *
+basic.c:79:42: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'wrong' is declared as bool
+basic.c:81:65: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'wrong' is declared as bool
+basic.c:82:37: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'wrong' is declared as bool

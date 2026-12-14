@@ -356,6 +356,7 @@ rule_test!(
     g_object_virtual_methods_chain_up,
     gobject_linter::rules::GObjectVirtualMethodsChainUp
 );
+rule_test!(g_option_entry_type, gobject_linter::rules::GOptionEntryType);
 rule_test!(
     g_param_spec_null_nick_blurb,
     gobject_linter::rules::GParamSpecNullNickBlurb
