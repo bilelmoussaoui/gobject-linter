@@ -137,6 +137,7 @@ macro_rules! for_each_rule_impl {
             (signal_canonical_name, SignalCanonicalName),
             (signal_enum_coverage, SignalEnumCoverage),
             (g_object_virtual_methods_chain_up, GObjectVirtualMethodsChainUp),
+            (g_option_entry_type, GOptionEntryType),
             (g_task_source_tag, GTaskSourceTag),
             (unnecessary_null_check, UnnecessaryNullCheck),
             (use_g_set_object, UseGSetObject),

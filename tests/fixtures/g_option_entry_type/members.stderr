@@ -1,0 +1,8 @@
+members.c:30:45: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'ctx.bad_none' is declared as bool
+members.c:32:51: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'plain.plain_bad_none' is declared as bool
+members.c:43:47: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'ctxp->bad_none' is declared as bool
+members.c:59:49: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_STRING must point to gchar *, but 'arr_str[2]' is declared as bool
+members.c:61:63: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_STRING_ARRAY must point to gchar **, but 'names[1]' is declared as char *
+members.c:71:47: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'n->named_bad' is declared as bool
+members.c:82:47: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'named[1].named_bad' is declared as bool
+members.c:103:55: g_option_entry_type: GOptionEntry arg_data for G_OPTION_ARG_NONE must point to gboolean, but 'commented_bad' is declared as bool
